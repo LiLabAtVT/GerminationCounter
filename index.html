@@ -69,7 +69,7 @@ body[data-paper="white"] [data-only="white"],body[data-paper="blue"] [data-only=
 .pctlab{color:var(--muted);margin:4px 0 14px;font-size:.92rem}
 .bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
 .bar span{display:block;height:100%;transition:width .25s}
-.bar .g{background:var(--g)}.bar .u{background:var(--u)}.bar .n{background:var(--n)}
+.bar .g{background:var(--g)}.bar .u{background:var(--u)}.bar .n{background:var(--n)}.bar .x{background:var(--x)}
 .counts{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
 .counts li{display:flex;align-items:center;gap:9px}
 .counts b{margin-left:auto;font-variant-numeric:tabular-nums}
@@ -143,13 +143,13 @@ td button{min-height:30px;padding:2px 8px;font-size:.8rem}
       <div class="result" aria-live="polite">
         <div class="pct" id="pct">–</div>
         <div class="pctlab">germinated</div>
-        <div class="bar" aria-hidden="true"><span class="g" id="bg"></span><span class="u" id="bu"></span><span class="n" id="bn"></span></div>
+        <div class="bar" aria-hidden="true"><span class="g" id="bg"></span><span class="u" id="bu"></span><span class="n" id="bn"></span><span class="x" id="bx"></span></div>
         <ul class="counts">
           <li><span class="sw g"></span>Germinated<b id="cg">0</b></li>
           <li><span class="sw u"></span>Unsure<b id="cu">0</b></li>
           <li><span class="sw n"></span>Not germinated<b id="cn">0</b></li>
+          <li><span class="sw x"></span>Diseased<b id="cx">0</b></li>
           <li class="tot">Total seeds<b id="ct">0</b></li>
-          <li style="color:var(--muted);font-size:.9rem"><span class="sw x"></span>Diseased, not counted<b id="cx">0</b></li>
         </ul>
         <p class="range" id="range"></p>
         <button type="button" class="btn primary savebtn" id="save" disabled>Save this dish</button>
@@ -487,7 +487,7 @@ renderRows();
 $('save').onclick = () => {
   if (!img) return;
   const name = currentName(); $('imgname').value = name;
-  const c = counts(), t = c.g + c.u + c.n, pc = v => t ? +(v / t * 100).toFixed(1) : 0;
+  const c = counts(), t = c.g + c.u + c.n + c.x, pc = v => t ? +(v / t * 100).toFixed(1) : 0;
   const row = { image: name, germinated: c.g, unsure: c.u, not_germinated: c.n, total_seeds: t, diseased: c.x,
     germination_percent: pc(c.g), germination_percent_unsure_as_germinated: pc(c.g + c.u), saved_at: new Date().toISOString(),
     source_file: srcFile, dish: encodeDish(), marks: encodeMarks() };
@@ -587,11 +587,11 @@ function render() {
 }
 function stats() {
   const c = { g: 0, u: 0, n: 0, x: 0 }; seeds.forEach(s => c[s.cat] += s.n);
-  const t = c.g + c.u + c.n;
+  const t = c.g + c.u + c.n + c.x;
   $('cg').textContent = c.g; $('cu').textContent = c.u; $('cn').textContent = c.n; $('ct').textContent = t; $('cx').textContent = c.x;
   const pc = v => t ? Math.round(v / t * 1000) / 10 : 0;
   $('pct').innerHTML = t ? `${pc(c.g)}<small>%</small>` : '–';
-  ['g', 'u', 'n'].forEach(k => $('b' + k).style.width = (t ? c[k] / t * 100 : 0) + '%');
+  ['g', 'u', 'n', 'x'].forEach(k => $('b' + k).style.width = (t ? c[k] / t * 100 : 0) + '%');
   $('range').textContent = c.u && t ? `Counting unsure seeds as germinated gives ${pc(c.g + c.u)}%.` : '';
 }
 function toImg(e) { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) * W / b.width, y: (e.clientY - b.top) * H / b.height, k: W / b.width }; }
@@ -628,7 +628,7 @@ cv.addEventListener('pointermove', e => {
 });
 const endDrag = () => { if (drag) { drag = null; detect(); } };
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
-const hints = { x: 'Tap a marker to mark it diseased, or tap a diseased seed to add it. Hold Shift to add a seed right next to another marker. Diseased seeds are listed separately and not counted in the germination percentage.', cycle: 'Tap a marker to cycle it: germinated, unsure, not germinated, diseased, and back to germinated.', g: 'Tap a marker to mark it germinated, or tap a missed seed to add it. Hold Shift to add a seed right next to another marker.', u: 'Tap a marker to mark it unsure, or tap a missed seed to add it. Hold Shift to add a seed right next to another marker.', n: 'Tap a marker to mark it not germinated, or tap a missed seed to add it. Hold Shift to add a seed right next to another marker.', erase: 'Tap a marker to remove it, for example a false detection.', dish: 'Drag inside the circle to move it, or drag its edge to resize. Only seeds inside are counted. Detection re-runs when you let go, which clears manual corrections.',
+const hints = { x: 'Tap a marker to mark it diseased, or tap a diseased seed to add it. Hold Shift to add a seed right next to another marker. Diseased seeds count toward the total.', cycle: 'Tap a marker to cycle it: germinated, unsure, not germinated, diseased, and back to germinated.', g: 'Tap a marker to mark it germinated, or tap a missed seed to add it. Hold Shift to add a seed right next to another marker.', u: 'Tap a marker to mark it unsure, or tap a missed seed to add it. Hold Shift to add a seed right next to another marker.', n: 'Tap a marker to mark it not germinated, or tap a missed seed to add it. Hold Shift to add a seed right next to another marker.', erase: 'Tap a marker to remove it, for example a false detection.', dish: 'Drag inside the circle to move it, or drag its edge to resize. Only seeds inside are counted. Detection re-runs when you let go, which clears manual corrections.',
   dishRect: 'Drag inside the box to move it, or drag an edge or corner to resize. Only seeds inside are counted. Detection re-runs when you let go, which clears manual corrections.' };
 function setHint() { $('hint').textContent = tool === 'dish' && isRect(roi) ? hints.dishRect : hints[tool]; }
 document.querySelectorAll('.tool').forEach(b => b.onclick = () => {
